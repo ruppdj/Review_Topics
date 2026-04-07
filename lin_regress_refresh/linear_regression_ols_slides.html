@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Linear Regression with OLS — A Practitioner's Refresher</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/theme/white.css">
+
+  <style>
+    /* ── Typography & Colors ── */
+    :root {
+      --navy:   #1a3a5c;
+      --blue:   #2176ae;
+      --teal:   #17a589;
+      --light:  #eaf2fb;
+      --warn:   #e67e22;
+      --red:    #c0392b;
+    }
+
+    .reveal { font-size: 32px; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .reveal h1, .reveal h2, .reveal h3 { color: var(--navy); text-transform: none; letter-spacing: -0.02em; }
+    .reveal h1 { font-size: 1.9em; }
+    .reveal h2 { font-size: 1.35em; border-bottom: 3px solid var(--blue); padding-bottom: 0.15em; margin-bottom: 0.5em; }
+    .reveal h3 { font-size: 1.05em; color: var(--blue); margin-bottom: 0.3em; }
+    .reveal p, .reveal li { font-size: 0.72em; line-height: 1.5; }
+    .reveal ul { margin-left: 1.2em; }
+    .reveal li { margin-bottom: 0.25em; }
+    .reveal strong { color: var(--navy); }
+    .reveal em { color: var(--blue); font-style: normal; font-weight: 600; }
+    .reveal blockquote {
+      background: var(--light); border-left: 4px solid var(--blue);
+      padding: 0.5em 0.9em; border-radius: 4px; font-size: 0.68em;
+      color: #34495e; font-style: normal; box-shadow: none; width: 100%;
+    }
+    .reveal blockquote strong { color: var(--blue); }
+
+    /* ── Math boxes ── */
+    .mathbox {
+      background: var(--light); border: 2px solid var(--blue);
+      border-radius: 8px; padding: 0.5em 1em; margin: 0.4em 0;
+      text-align: center; font-size: 0.9em;
+    }
+    .mathbox-sm { font-size: 0.75em; }
+
+    /* ── Two-column layout ── */
+    .cols   { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; align-items: start; }
+    .cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.8em; align-items: start; }
+    .cols-6040 { display: grid; grid-template-columns: 6fr 4fr; gap: 1em; align-items: start; }
+    .cols-4060 { display: grid; grid-template-columns: 4fr 6fr; gap: 1em; align-items: start; }
+    .col-center { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+    /* ── Tables ── */
+    .reveal table { font-size: 0.62em; width: 100%; border-collapse: collapse; }
+    .reveal table th { background: var(--navy); color: white; padding: 0.4em 0.6em; text-align: left; }
+    .reveal table td { padding: 0.35em 0.6em; border-bottom: 1px solid #dce6f1; vertical-align: top; }
+    .reveal table tr:nth-child(even) td { background: #f4f8fd; }
+    .reveal table tr:hover td { background: #dceeff; }
+
+    /* ── Cards / Callouts ── */
+    .card {
+      background: white; border: 1px solid #ccd9ea; border-radius: 8px;
+      padding: 0.5em 0.8em; box-shadow: 0 2px 6px rgba(0,0,0,.07);
+    }
+    .card-blue  { border-top: 4px solid var(--blue);  }
+    .card-teal  { border-top: 4px solid var(--teal);  }
+    .card-warn  { border-top: 4px solid var(--warn);  }
+    .card-red   { border-top: 4px solid var(--red);   }
+    .card h3    { margin-top: 0.1em; }
+
+    /* ── Section divider slides ── */
+    .section-slide { background: var(--navy) !important; }
+    .section-slide h1, .section-slide h2, .section-slide h3,
+    .section-slide p, .section-slide li { color: white !important; }
+    .section-slide .part-num { font-size: 0.65em; color: #7fb3d3; letter-spacing: 0.1em; text-transform: uppercase; }
+
+    /* ── Highlight chips ── */
+    .chip {
+      display: inline-block; padding: 0.1em 0.45em; border-radius: 4px;
+      font-size: 0.7em; font-weight: 700; vertical-align: middle;
+    }
+    .chip-blue { background: var(--blue);  color: white; }
+    .chip-teal { background: var(--teal);  color: white; }
+    .chip-warn { background: var(--warn);  color: white; }
+    .chip-red  { background: var(--red);   color: white; }
+
+    /* ── Images ── */
+    .slide-img { width: 100%; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+    .slide-img-sm { width: 80%; }
+
+    /* ── Checklist ── */
+    .checklist { list-style: none; margin-left: 0; }
+    .checklist li::before { content: "☐ "; color: var(--blue); font-size: 1.1em; }
+
+    /* ── Utility ── */
+    .center    { text-align: center; }
+    .muted     { color: #7f8c8d; font-size: 0.65em; }
+    .small     { font-size: 0.65em; }
+    .mt        { margin-top: 0.5em; }
+    .warn-text { color: var(--warn); font-weight: 700; }
+    .red-text  { color: var(--red);  font-weight: 700; }
+    .teal-text { color: var(--teal); font-weight: 700; }
+    .navy-text { color: var(--navy); font-weight: 700; }
+
+    /* reveal overrides */
+    .reveal .slides section { padding: 20px 40px; }
+    .reveal .progress { color: var(--blue); }
+    .reveal .controls { color: var(--blue); }
+    .reveal .slide-number { color: var(--navy); font-size: 0.6em; }
+  </style>
+</head>
+
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 1 — TITLE
+════════════════════════════════════════════════════════════ -->
+<section>
+  <div style="padding-top:0.8em">
+    <p class="muted" style="font-size:0.55em; letter-spacing:0.1em; text-transform:uppercase; color:var(--blue); margin-bottom:0.3em;">Practitioner-Level Statistics Refresher</p>
+    <h1 style="font-size:2em; line-height:1.15;">Linear Regression<br><span style="color:var(--blue)">with OLS</span></h1>
+    <p style="font-size:0.8em; color:#555; margin-top:0.4em;">Ordinary Least Squares — Concepts, Mathematics &amp; Diagnostics</p>
+    <hr style="border-color:#dce6f1; margin: 0.8em 0;">
+    <div class="cols-3" style="margin-top:0.6em;">
+      <div class="card card-blue center"><p style="margin:0"><strong>12 Sections</strong><br><span class="muted">end-to-end</span></p></div>
+      <div class="card card-teal center"><p style="margin:0"><strong>California Housing</strong><br><span class="muted">n = 20,640</span></p></div>
+      <div class="card card-warn center"><p style="margin:0"><strong>Inferential Focus</strong><br><span class="muted">no black boxes</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 2 — AGENDA
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>What We Cover</h2>
+  <div class="cols">
+    <div>
+      <h3>Foundations</h3>
+      <ul>
+        <li>The linear model and OLS objective</li>
+        <li>Summation &amp; matrix form derivations</li>
+        <li>Standard errors &amp; uncertainty in $\hat{\beta}$</li>
+        <li>The four LINE assumptions</li>
+      </ul>
+      <h3 style="margin-top:0.7em">Data &amp; Scaling</h3>
+      <ul>
+        <li>California Housing dataset</li>
+        <li>Normalization vs. standardization</li>
+        <li>Pre-fit assumption checks</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Fitting &amp; Inference</h3>
+      <ul>
+        <li>Simple and multiple regression</li>
+        <li>Reading the full statsmodels output</li>
+        <li>Multicollinearity &amp; VIF</li>
+        <li>T-statistics, p-values, confidence intervals</li>
+        <li>$R^2$, Adjusted $R^2$, F-statistic</li>
+      </ul>
+      <h3 style="margin-top:0.7em">Diagnostics &amp; Fixes</h3>
+      <ul>
+        <li>Variance decomposition: SST = SSR + SSE</li>
+        <li>Four residual diagnostic plots</li>
+        <li>Common violations and remedies</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION DIVIDER — PART I
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <p class="part-num">Part I</p>
+  <h1 style="color:white; font-size:1.8em;">The Model &amp;<br>OLS Mathematics</h1>
+  <p style="color:#7fb3d3; font-size:0.7em; margin-top:0.6em;">Defining the objective · Closed-form solutions · Matrix form · Standard errors</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 3 — THE LINEAR MODEL
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>The Linear Model</h2>
+  <div class="cols-6040">
+    <div>
+      <h3>Simple Regression (one predictor)</h3>
+      <div class="mathbox">$$Y_i = \beta_0 + \beta_1 X_i + \epsilon_i$$</div>
+      <h3>Multiple Regression ($p$ predictors)</h3>
+      <div class="mathbox">$$Y_i = \beta_0 + \beta_1 X_{1i} + \cdots + \beta_p X_{pi} + \epsilon_i$$</div>
+      <table style="margin-top:0.5em">
+        <tr><th>Term</th><th>Meaning</th></tr>
+        <tr><td>$\beta_0$</td><td>Intercept — expected $Y$ when all $X = 0$</td></tr>
+        <tr><td>$\beta_j$</td><td>Slope — change in $Y$ per unit of $X_j$, <strong>all else held constant</strong></td></tr>
+        <tr><td>$\epsilon_i$</td><td>Error term — $E[\epsilon_i] = 0$, captures random deviation</td></tr>
+        <tr><td>$\hat{\beta}$</td><td>OLS estimate of $\beta$ from data</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Inferential vs. Predictive</h3>
+      <table>
+        <tr><th></th><th>Inferential</th><th>Predictive</th></tr>
+        <tr><td><strong>Goal</strong></td><td>How &amp; how much $X$ affects $Y$</td><td>Accurate $\hat{y}$</td></tr>
+        <tr><td><strong>Focus</strong></td><td>Coefficients, SEs, p-values</td><td>RMSE, CV error</td></tr>
+        <tr><td><strong>Key risk</strong></td><td>Confounding, violations</td><td>Overfitting</td></tr>
+      </table>
+      <blockquote style="margin-top:0.7em"><strong>This deck focuses on inferential regression.</strong> Every output is in service of understanding the magnitude, direction, and certainty of predictor-outcome relationships.</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 4 — OLS OBJECTIVE
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>OLS — Finding the Best-Fit Line</h2>
+  <div class="cols-6040">
+    <div>
+      <h3>What OLS Minimizes</h3>
+      <p>OLS finds $\hat{\beta}$ that minimizes the <strong>Sum of Squared Errors</strong>:</p>
+      <div class="mathbox">
+        $$\text{SSE} = \sum_{i=1}^{n}(y_i - \hat{y}_i)^2 = \sum_{i=1}^{n}\hat{\epsilon}_i^2$$
+      </div>
+      <p>Each $\hat{\epsilon}_i = y_i - \hat{y}_i$ is the vertical distance from the observed point to the fitted line.</p>
+      <h3 style="margin-top:0.6em">Why Squared Distances?</h3>
+      <ul>
+        <li><strong>Large-error penalty</strong> — squaring weights big mistakes more heavily than small ones</li>
+        <li><strong>Unique closed form</strong> — differentiable and convex; one global minimum</li>
+        <li><strong>Gauss-Markov</strong> — OLS is <em>BLUE</em> (Best Linear Unbiased Estimator) when LINE assumptions hold</li>
+      </ul>
+    </div>
+    <div>
+      <img src="slide_images/01_ols_intuition.png" class="slide-img" alt="OLS intuition: residuals and SSE curve">
+      <p class="muted center">Left: residuals as vertical distances. Right: SSE is minimized at the optimal slope $\hat{\beta}_1$.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 5 — SIMPLE REGRESSION: CLOSED FORM
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Simple Regression — The Closed-Form Solution</h2>
+  <div class="cols">
+    <div>
+      <h3>Deriving $\hat{\beta}$ via Normal Equations</h3>
+      <p>Minimize $\text{SSE}(\beta_0, \beta_1) = \sum(y_i - \beta_0 - \beta_1 x_i)^2$<br>
+      by setting partial derivatives to zero:</p>
+      <div class="mathbox mathbox-sm">
+        $$\frac{\partial\,\text{SSE}}{\partial \beta_0} = 0 \implies \bar{y} = \hat{\beta}_0 + \hat{\beta}_1\bar{x}$$
+        $$\frac{\partial\,\text{SSE}}{\partial \beta_1} = 0 \implies \sum x_i(y_i - \hat{\beta}_0 - \hat{\beta}_1 x_i) = 0$$
+      </div>
+      <h3 style="margin-top:0.6em">Closed-Form Estimators</h3>
+      <div class="mathbox">
+        $$\hat{\beta}_1 = \frac{\sum_{i=1}^{n}(x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n}(x_i-\bar{x})^2} = \frac{S_{xy}}{S_{xx}} = \frac{\text{Cov}(X,Y)}{\text{Var}(X)}$$
+        $$\hat{\beta}_0 = \bar{y} - \hat{\beta}_1\bar{x}$$
+      </div>
+    </div>
+    <div>
+      <h3>Geometric Interpretation</h3>
+      <ul>
+        <li>$\hat{\beta}_1$ = slope of the linear relationship, scaled to units of $Y$ per unit of $X$</li>
+        <li>The regression line always passes through $(\bar{x},\bar{y})$</li>
+        <li>$\hat{\beta}_1 &gt; 0$ → positive association; $\hat{\beta}_1 &lt; 0$ → negative</li>
+      </ul>
+      <div class="card card-blue" style="margin-top:0.7em">
+        <h3>Key Identity</h3>
+        <p>$$\hat{\beta}_1 = r_{XY} \cdot \frac{s_Y}{s_X}$$</p>
+        <p>where $r_{XY}$ is the Pearson correlation. The slope is the correlation, rescaled to the units of $Y$.</p>
+      </div>
+      <blockquote style="margin-top:0.7em">The regression line is the <strong>conditional expectation</strong> $E[Y|X=x]$ — it gives the best linear prediction of $Y$ given $X$.</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 6 — MATRIX FORM
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Multiple Regression — Matrix Form</h2>
+  <div class="cols">
+    <div>
+      <h3>Matrix Notation</h3>
+      <div class="mathbox mathbox-sm">
+        $$\mathbf{Y} = \begin{bmatrix}y_1\\\vdots\\y_n\end{bmatrix}_{n\times 1},\quad
+        \mathbf{X} = \begin{bmatrix}1 & x_{11} & \cdots & x_{p1}\\\vdots&\vdots&\ddots&\vdots\\1&x_{1n}&\cdots&x_{pn}\end{bmatrix}_{n\times(p+1)},\quad
+        \boldsymbol{\beta} = \begin{bmatrix}\beta_0\\\vdots\\\beta_p\end{bmatrix}$$
+      </div>
+      <p>Model: $\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\epsilon}$</p>
+      <h3 style="margin-top:0.5em">OLS Solution</h3>
+      <p>Minimize $\|\mathbf{Y} - \mathbf{X}\boldsymbol{\beta}\|^2$:</p>
+      <div class="mathbox">
+        $$\boxed{\hat{\boldsymbol{\beta}} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{Y}}$$
+      </div>
+    </div>
+    <div>
+      <h3>Requirements &amp; Implications</h3>
+      <div class="card card-red" style="margin-bottom:0.5em">
+        <h3><span class="red-text">Invertibility Condition</span></h3>
+        <p>$\mathbf{X}^T\mathbf{X}$ must be invertible. It fails when predictors are <strong>perfectly collinear</strong> — one is an exact linear combination of others. (Near-collinearity inflates standard errors.)</p>
+      </div>
+      <div class="card card-blue">
+        <h3>Geometric View</h3>
+        <p>$\hat{\mathbf{Y}} = \mathbf{X}\hat{\boldsymbol{\beta}} = \underbrace{\mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T}_{\mathbf{H}\text{ (hat matrix)}}\mathbf{Y}$</p>
+        <p>$\mathbf{H}$ projects $\mathbf{Y}$ onto the column space of $\mathbf{X}$. OLS finds the <em>nearest point</em> in that subspace.</p>
+      </div>
+      <blockquote style="margin-top:0.5em">The simple-regression formula $\hat{\beta}_1 = S_{xy}/S_{xx}$ is a scalar special case of $(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{Y}$.</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 7 — STANDARD ERRORS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Uncertainty in $\hat{\boldsymbol{\beta}}$ — Standard Errors</h2>
+  <div class="cols">
+    <div>
+      <h3>Covariance Matrix of $\hat{\boldsymbol{\beta}}$</h3>
+      <div class="mathbox">
+        $$\text{Var}(\hat{\boldsymbol{\beta}}) = \sigma^2(\mathbf{X}^T\mathbf{X})^{-1}$$
+      </div>
+      <p>$\sigma^2$ is unknown; we estimate it with the <strong>Mean Squared Error</strong>:</p>
+      <div class="mathbox">
+        $$\hat{\sigma}^2 = MSE = \frac{SSE}{n-p-1}$$
+      </div>
+      <p>Denominator = <em>residual degrees of freedom</em> — we lose one df per estimated coefficient.</p>
+      <h3 style="margin-top:0.5em">Standard Error of $\hat{\beta}_j$</h3>
+      <div class="mathbox">
+        $$SE(\hat{\beta}_j) = \sqrt{MSE \cdot \bigl[(\mathbf{X}^T\mathbf{X})^{-1}\bigr]_{jj}}$$
+      </div>
+    </div>
+    <div>
+      <h3>What Drives Large Standard Errors?</h3>
+      <table>
+        <tr><th>Factor</th><th>Effect on SE</th></tr>
+        <tr><td>Large $\sigma^2$ (noisy data)</td><td>SE ↑</td></tr>
+        <tr><td>Small $n$</td><td>SE ↑</td></tr>
+        <tr><td>Low variance in $X_j$</td><td>SE ↑ (less information)</td></tr>
+        <tr><td>High collinearity with other predictors</td><td>SE ↑ ↑</td></tr>
+      </table>
+      <blockquote style="margin-top:0.7em">
+        <strong>SE is the ruler for inference.</strong> Every t-statistic, p-value, and confidence interval is derived from $SE(\hat{\beta}_j)$. Large SE → high uncertainty → wide CI → harder to detect a true effect.
+      </blockquote>
+      <div class="card card-teal" style="margin-top:0.5em">
+        <h3>Residual Standard Error</h3>
+        <p>$\hat{\sigma} = \sqrt{MSE}$ — the typical prediction error, in the units of $Y$. Reported in software output.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION DIVIDER — PART II
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <p class="part-num">Part II</p>
+  <h1 style="color:white; font-size:1.8em;">The LINE<br>Assumptions</h1>
+  <p style="color:#7fb3d3; font-size:0.7em; margin-top:0.6em;">Linearity · Independence · Normality · Equal Variance</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 8 — LINE OVERVIEW (with image)
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>The Four LINE Assumptions</h2>
+  <div class="cols-4060">
+    <div>
+      <p>For OLS to be <strong>BLUE</strong> (Best Linear Unbiased Estimator) and for t-tests, F-tests, and confidence intervals to be <strong>valid</strong>, four conditions must hold.</p>
+      <div style="margin-top:0.5em">
+        <div class="card card-blue" style="margin-bottom:0.4em"><p style="margin:0.1em 0"><strong>L</strong> — Linearity of the conditional mean</p></div>
+        <div class="card card-teal" style="margin-bottom:0.4em"><p style="margin:0.1em 0"><strong>I</strong> — Independence of errors</p></div>
+        <div class="card card-warn" style="margin-bottom:0.4em"><p style="margin:0.1em 0"><strong>N</strong> — Normality of residuals</p></div>
+        <div class="card card-red"><p style="margin:0.1em 0"><strong>E</strong> — Equal Variance (Homoscedasticity)</p></div>
+      </div>
+      <blockquote style="margin-top:0.6em">Violations don't always break everything — but each has specific, predictable consequences for your estimates and inference.</blockquote>
+    </div>
+    <div>
+      <img src="slide_images/02_line_assumptions.png" class="slide-img" alt="Visual examples of each LINE assumption">
+      <p class="muted center">Each quadrant shows a good (blue) vs. bad (red) example for one assumption.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 9 — L & I ASSUMPTIONS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>L &amp; I — Linearity and Independence</h2>
+  <div class="cols">
+    <div class="card card-blue">
+      <h3>L — Linearity</h3>
+      <div class="mathbox mathbox-sm">$$E[Y \mid \mathbf{X}] = \beta_0 + \beta_1 X_1 + \cdots + \beta_p X_p$$</div>
+      <p>The mean of $Y$ is a <strong>linear function of the parameters</strong> $\beta_j$ — not necessarily of the predictors themselves.</p>
+      <blockquote>"Linear in the parameters, not the predictors." $Y = \beta_0 + \beta_1 X + \beta_2 X^2$ is valid OLS.</blockquote>
+      <table style="margin-top:0.4em">
+        <tr><th>If violated</th><td>$\hat{\beta}$ is <span class="red-text">biased</span> — systematically wrong predictions</td></tr>
+        <tr><th>Detection</th><td>Scatter plots with LOWESS; curves in residuals vs. fitted</td></tr>
+        <tr><th>Fix</th><td>Transform predictors (log, sqrt, polynomial), add interactions</td></tr>
+      </table>
+    </div>
+    <div class="card card-teal">
+      <h3>I — Independence</h3>
+      <div class="mathbox mathbox-sm">$$\text{Cov}(\epsilon_i, \epsilon_j) = 0 \quad \text{for all } i \neq j$$</div>
+      <p>Knowing the error for one observation gives no information about another.</p>
+      <table style="margin-top:0.4em">
+        <tr><th>If violated</th><td>SEs are <span class="red-text">underestimated</span> → inflated t-stats → spurious significance</td></tr>
+        <tr><th>Common causes</th><td>Time series (temporal autocorrelation), geographic clustering, repeated measures</td></tr>
+        <tr><th>Detection</th><td>Study design; Durbin-Watson statistic for lag-1 autocorrelation</td></tr>
+        <tr><th>Fix</th><td>ARIMA, clustered SEs, mixed-effects models</td></tr>
+      </table>
+      <blockquote style="margin-top:0.5em">Independence is a <strong>design assumption</strong> — you can't fix it in post-hoc analysis if the data collection was inherently clustered.</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 10 — N & E ASSUMPTIONS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>N &amp; E — Normality and Equal Variance</h2>
+  <div class="cols">
+    <div class="card card-warn">
+      <h3>N — Normality of Residuals</h3>
+      <div class="mathbox mathbox-sm">$$\epsilon_i \sim \mathcal{N}(0, \sigma^2)$$</div>
+      <p>The errors follow a normal distribution with mean zero.</p>
+      <table style="margin-top:0.4em">
+        <tr><th>If violated</th><td>t/F tests invalid in <strong>small samples</strong>; large $n$ → CLT rescues inference</td></tr>
+        <tr><th>Key nuance</th><td>Assumption is about <em>residuals</em>, not raw $X$ or $Y$. Non-normal $X$ is fine.</td></tr>
+        <tr><th>Detection</th><td>Q-Q plot of residuals; Shapiro-Wilk test</td></tr>
+        <tr><th>Fix</th><td>Log-transform $Y$; robust inference; GLMs for bounded outcomes</td></tr>
+      </table>
+      <blockquote style="margin-top:0.4em">With $n \geq$ several hundred, moderate non-normality in residuals has <strong>negligible practical impact</strong> on inference via the CLT.</blockquote>
+    </div>
+    <div class="card card-red">
+      <h3>E — Equal Variance (Homoscedasticity)</h3>
+      <div class="mathbox mathbox-sm">$$\text{Var}(\epsilon_i) = \sigma^2 \quad \text{for all } i$$</div>
+      <p>The spread of errors is constant across all fitted values.</p>
+      <table style="margin-top:0.4em">
+        <tr><th>If violated</th><td>$\hat{\beta}$ remains <span class="teal-text">unbiased</span> but SEs are <span class="red-text">wrong</span> → invalid tests and CIs</td></tr>
+        <tr><th>Detection</th><td>Scale-Location plot (funnel or fan pattern); Breusch-Pagan test</td></tr>
+        <tr><th>Fix</th><td>HC3 robust SEs; transform $Y$; Weighted Least Squares (WLS)</td></tr>
+      </table>
+      <blockquote style="margin-top:0.4em">Heteroscedasticity is the most common violation in real economic and social data. HC3 robust SEs are the easiest fix and add no assumptions.</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 11 — LINE SUMMARY TABLE
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>LINE Assumptions — Summary</h2>
+  <table style="font-size:0.64em; margin-top:0.5em">
+    <tr>
+      <th style="width:14%">Assumption</th>
+      <th style="width:12%">Formula</th>
+      <th style="width:14%">Unbiased $\hat{\beta}$?</th>
+      <th style="width:14%">Valid SEs &amp; Inference?</th>
+      <th style="width:22%">Primary Diagnostic</th>
+      <th style="width:24%">Fix</th>
+    </tr>
+    <tr>
+      <td><strong>L</strong>inearity</td>
+      <td>$E[Y|X]$ is linear in $\beta$</td>
+      <td><span class="red-text">Required</span></td>
+      <td><span class="red-text">Required</span></td>
+      <td>Residuals vs. Fitted; LOWESS</td>
+      <td>Polynomial terms, log-transform $X$</td>
+    </tr>
+    <tr>
+      <td><strong>I</strong>ndependence</td>
+      <td>$\text{Cov}(\epsilon_i,\epsilon_j)=0$</td>
+      <td><span class="red-text">Required</span></td>
+      <td><span class="red-text">Required</span></td>
+      <td>Durbin-Watson; study design</td>
+      <td>Clustered SEs, ARIMA, mixed models</td>
+    </tr>
+    <tr>
+      <td><strong>N</strong>ormality</td>
+      <td>$\epsilon_i \sim \mathcal{N}(0,\sigma^2)$</td>
+      <td><span class="teal-text">Not required</span></td>
+      <td><span class="warn-text">Required (small $n$)</span></td>
+      <td>Q-Q plot; Shapiro-Wilk</td>
+      <td>Log-transform $Y$; robust inference</td>
+    </tr>
+    <tr>
+      <td><strong>E</strong>qual Variance</td>
+      <td>$\text{Var}(\epsilon_i)=\sigma^2$</td>
+      <td><span class="teal-text">Not required</span></td>
+      <td><span class="red-text">Required</span></td>
+      <td>Scale-Location plot; Breusch-Pagan</td>
+      <td>HC3 robust SEs; WLS; transform $Y$</td>
+    </tr>
+  </table>
+  <div class="cols" style="margin-top:0.8em">
+    <blockquote>
+      <strong>The Gauss-Markov Theorem</strong> says OLS is BLUE when L, I, and E hold — normality is <em>not required</em> for unbiasedness or minimum variance. Normality is only needed for exact finite-sample inference.
+    </blockquote>
+    <blockquote>
+      <strong>Practical priority:</strong> Linearity and independence are the most consequential. Non-normality and mild heteroscedasticity in large samples are manageable with HC3 standard errors.
+    </blockquote>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION DIVIDER — PART III
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <p class="part-num">Part III</p>
+  <h1 style="color:white; font-size:1.8em;">The Data &amp;<br>Pre-Fit Checks</h1>
+  <p style="color:#7fb3d3; font-size:0.7em; margin-top:0.6em;">California Housing · Correlation structure · Linearity checks · Scaling decisions</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 12 — CALIFORNIA HOUSING DATASET
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Dataset — California Housing (1990 Census)</h2>
+  <div class="cols-4060">
+    <div>
+      <p>Each row is a <strong>census block group</strong> in California. $n = 20{,}640$ observations, 8 predictors.</p>
+      <table>
+        <tr><th>Feature</th><th>Description</th><th>Units</th></tr>
+        <tr><td>MedInc</td><td>Median household income</td><td>$10,000s</td></tr>
+        <tr><td>HouseAge</td><td>Median house age</td><td>Years</td></tr>
+        <tr><td>AveRooms</td><td>Avg. rooms per household</td><td>Count</td></tr>
+        <tr><td>AveBedrms</td><td>Avg. bedrooms per household</td><td>Count</td></tr>
+        <tr><td>Population</td><td>Block group population</td><td>People</td></tr>
+        <tr><td>AveOccup</td><td>Avg. household size</td><td>People</td></tr>
+        <tr style="background:#fff3cd"><td><strong>MedHouseVal</strong></td><td><strong>Median house value ← TARGET</strong></td><td><strong>$100,000s</strong></td></tr>
+      </table>
+      <div class="card card-warn" style="margin-top:0.6em">
+        <h3>⚠ Censoring at $500k</h3>
+        <p>About <strong>5% of observations</strong> are capped at MedHouseVal = 5.0. This creates a flat band of residuals in diagnostics — a real-world artifact.</p>
+      </div>
+    </div>
+    <div>
+      <img src="slide_images/04_correlation.png" class="slide-img" alt="California Housing correlation matrix">
+      <p class="muted center">Correlation matrix. MedInc has the strongest linear relationship with the target ($r \approx 0.69$). AveRooms and AveBedrms are moderately correlated with each other — a multicollinearity signal.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 13 — PRE-FIT CHECKS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Pre-Fit Assumption Checks</h2>
+  <div class="cols-4060">
+    <div>
+      <div class="card card-teal" style="margin-bottom:0.5em">
+        <h3>What You Can Check Pre-Fit</h3>
+        <ul>
+          <li><strong>Linearity</strong> — scatter $Y$ vs each $X_j$ with LOWESS smoother</li>
+          <li><strong>Outliers</strong> — extreme values that could distort the fit</li>
+          <li><strong>Independence</strong> — examine study design and data structure</li>
+          <li><strong>Correlation</strong> — identify multicollinearity candidates</li>
+        </ul>
+      </div>
+      <div class="card card-warn">
+        <h3>What Requires a Fitted Model</h3>
+        <ul>
+          <li><strong>Normality of residuals</strong> — need $\hat{\epsilon}_i$</li>
+          <li><strong>Homoscedasticity</strong> — need fitted values $\hat{y}_i$</li>
+          <li><strong>Cook's Distance</strong> — requires influence measures</li>
+        </ul>
+      </div>
+      <blockquote style="margin-top:0.5em"><strong>LOWESS</strong> (Locally Weighted Scatterplot Smoother) estimates $E[Y|X]$ non-parametrically. Curves away from linearity signal a specification problem.</blockquote>
+    </div>
+    <div>
+      <img src="slide_images/11_linearity_check.png" class="slide-img" alt="Pre-fit linearity check: Y vs each predictor">
+      <p class="muted center">MedInc shows a curved LOWESS — suggesting a log-transform might improve fit. AveOccup and Population are heavily right-skewed with influential outliers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 14 — NORMALIZATION & STANDARDIZATION
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Normalization &amp; Standardization</h2>
+  <div class="cols">
+    <div>
+      <div class="card card-blue" style="margin-bottom:0.5em">
+        <h3>Does OLS Require Scaling?  <span class="chip chip-teal">No</span></h3>
+        <p>Gauss-Markov guarantees BLUE estimates regardless of predictor scale. OLS handles dollars, years, and counts in the same model without issue.</p>
+      </div>
+      <h3>Z-Score Standardization</h3>
+      <div class="mathbox mathbox-sm">
+        $$X^* = \frac{X - \bar{X}}{s_X} \quad \Rightarrow \quad \mu=0,\; s=1$$
+        $$\text{Interpretation: "A 1-SD increase in } X \text{ is associated with }\beta^* \text{ change in } Y\text{."}$$
+      </div>
+      <h3 style="margin-top:0.5em">Min-Max Scaling</h3>
+      <div class="mathbox mathbox-sm">
+        $$X^* = \frac{X - X_{\min}}{X_{\max} - X_{\min}} \quad \Rightarrow \quad [0, 1]$$
+      </div>
+      <p class="small">Sensitive to outliers; min/max are sample-dependent. Less useful for inferential regression.</p>
+    </div>
+    <div>
+      <img src="slide_images/03_normalization.png" class="slide-img" alt="Raw vs standardized coefficients">
+      <p class="muted center">Raw coefficients (left) are not comparable — their scale depends on the units of each predictor. Standardized $\beta^*$ (right) are unit-free and directly comparable in magnitude.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 15 — WHAT SCALING CHANGES
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>What Standardization Changes — and What It Doesn't</h2>
+  <table style="margin-top:0.5em; font-size:0.65em">
+    <tr>
+      <th style="width:25%">Quantity</th>
+      <th style="width:15%">Affected?</th>
+      <th>Why</th>
+    </tr>
+    <tr><td>Predicted values $\hat{y}$</td><td><span class="teal-text">No</span></td><td>Scaling is invertible; transformation is exactly reversed in prediction</td></tr>
+    <tr><td>$R^2$, Adjusted $R^2$</td><td><span class="teal-text">No</span></td><td>A function of $\hat{y}$ and $y$ only</td></tr>
+    <tr><td>F-statistic &amp; p-value</td><td><span class="teal-text">No</span></td><td>Ratio of variance components, unaffected by linear rescaling</td></tr>
+    <tr><td>T-statistic p-values</td><td><span class="teal-text">No</span></td><td>$t = \hat{\beta}/SE$; both numerator and denominator scale proportionally</td></tr>
+    <tr><td>Statistical significance decisions</td><td><span class="teal-text">No</span></td><td>Follows from p-values being unchanged</td></tr>
+    <tr><td>Coefficient values $\hat{\beta}_j$</td><td><span class="warn-text">Yes</span></td><td>$\beta^*_j = \hat{\beta}_j \cdot s_{X_j}$ — scale changes with units</td></tr>
+    <tr><td>Standard errors</td><td><span class="warn-text">Yes</span></td><td>Scale proportionally with coefficients</td></tr>
+    <tr><td>Confidence interval values</td><td><span class="warn-text">Yes</span></td><td>Values change but width (in SD units) is consistent</td></tr>
+  </table>
+  <blockquote style="margin-top:0.8em">
+    <strong>The statistical conclusions do not change.</strong> Standardizing is a choice about <em>interpretive convenience</em> — raw coefficients are easier to interpret in original units; standardized $\beta^*$ make effect sizes directly comparable across predictors.
+  </blockquote>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION DIVIDER — PART IV
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <p class="part-num">Part IV</p>
+  <h1 style="color:white; font-size:1.8em;">Fitting &amp;<br>Interpretation</h1>
+  <p style="color:#7fb3d3; font-size:0.7em; margin-top:0.6em;">Simple regression · Reading output · Multiple regression · Multicollinearity</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 16 — SIMPLE LINEAR REGRESSION
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Simple Linear Regression — MedHouseVal ~ MedInc</h2>
+  <div class="cols-4060">
+    <div>
+      <p>Start with one predictor to build intuition before multiple regression.</p>
+      <div class="mathbox mathbox-sm">
+        $$\text{MedHouseVal}_i = \beta_0 + \beta_1 \cdot \text{MedInc}_i + \epsilon_i$$
+      </div>
+      <h3 style="margin-top:0.5em">Estimated Model</h3>
+      <div class="mathbox mathbox-sm">
+        $$\hat{y} = 0.451 + 0.418 \cdot \text{MedInc}$$
+      </div>
+      <h3 style="margin-top:0.5em">Interpreting the Slope</h3>
+      <div class="card card-blue">
+        <p>$\hat{\beta}_1 = 0.418$ means a <strong>$10,000 increase</strong> in median income is associated with a <strong>$41,800 increase</strong> in median house value, on average.</p>
+      </div>
+      <h3 style="margin-top:0.5em">Model Fit</h3>
+      <ul>
+        <li>$R^2 = 0.473$ — MedInc alone explains <strong>47%</strong> of house value variance</li>
+        <li>53% of variance remains unexplained — we need more predictors</li>
+      </ul>
+    </div>
+    <div>
+      <img src="slide_images/05_simple_regression.png" class="slide-img" alt="Simple OLS regression: MedHouseVal vs MedInc">
+      <p class="muted center">OLS line with 95% CI for the mean response (dark green) and 95% prediction interval (light green). Prediction intervals are wider — they must contain individual observations, not just the mean.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 17 — READING THE OUTPUT
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Reading the Regression Output — Line by Line</h2>
+  <div class="cols">
+    <div>
+      <h3>Top Block — Model-Level Statistics</h3>
+      <table>
+        <tr><th>Field</th><th>What It Means</th></tr>
+        <tr><td><strong>R-squared</strong></td><td>Fraction of variance in $Y$ explained by the model: $SSR/SST$</td></tr>
+        <tr><td><strong>Adj. R-squared</strong></td><td>$R^2$ penalized for model complexity — use when comparing models</td></tr>
+        <tr><td><strong>F-statistic</strong></td><td>Joint test: $H_0: \beta_1 = \cdots = \beta_p = 0$. Significant F = at least one predictor is useful</td></tr>
+        <tr><td><strong>Prob(F)</strong></td><td>p-value for the F-test</td></tr>
+        <tr><td><strong>AIC / BIC</strong></td><td>Information criteria — lower = better fit per unit of model complexity. Use for model comparison.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Coefficient Table — One Row Per Predictor</h3>
+      <table>
+        <tr><th>Column</th><th>Meaning</th></tr>
+        <tr><td><strong>coef</strong></td><td>$\hat{\beta}_j$ — estimated slope or intercept</td></tr>
+        <tr><td><strong>std err</strong></td><td>$SE(\hat{\beta}_j)$ — uncertainty in the estimate</td></tr>
+        <tr><td><strong>t</strong></td><td>$t_j = \hat{\beta}_j / SE(\hat{\beta}_j)$ — test statistic for $H_0: \beta_j = 0$</td></tr>
+        <tr><td><strong>P&gt;|t|</strong></td><td>Two-tailed p-value under $H_0$</td></tr>
+        <tr><td><strong>[0.025, 0.975]</strong></td><td>95% confidence interval: $\hat{\beta}_j \pm t_{0.025} \cdot SE(\hat{\beta}_j)$</td></tr>
+      </table>
+      <blockquote style="margin-top:0.5em">Read the output <strong>top-to-bottom</strong>: Is the model globally significant (F-test)? How much does it explain ($R^2$)? Which predictors matter (t-tests)? What's the direction and magnitude (coef)? How precise are the estimates (CI)?</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 18 — MULTIPLE REGRESSION & CETERIS PARIBUS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Multiple Regression &amp; Ceteris Paribus</h2>
+  <div class="cols">
+    <div>
+      <h3>The Full Model</h3>
+      <div class="mathbox mathbox-sm">
+        $$\small\text{MedHouseVal} = \beta_0 + \beta_1\text{MedInc} + \beta_2\text{HouseAge} + \beta_3\text{AveRooms} + \beta_4\text{AveBedrms} + \beta_5\text{Pop} + \beta_6\text{AveOccup} + \epsilon$$
+      </div>
+      <h3 style="margin-top:0.5em">Critical Shift in Interpretation</h3>
+      <p>Each $\hat{\beta}_j$ represents the effect of $X_j$ on $Y$ <strong>holding all other predictors constant</strong> — the <em>ceteris paribus</em> condition.</p>
+      <blockquote>This is fundamentally different from a bivariate slope, which conflates the effect of $X_j$ with the effects of all correlated omitted variables.</blockquote>
+      <div class="card card-warn" style="margin-top:0.5em">
+        <h3>Omitted Variable Bias</h3>
+        <p>If a correlated predictor is left out of the model, the remaining coefficients absorb its effect. They become biased estimates of the true partial effects.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card card-red">
+        <h3>The AveBedrms Sign Reversal</h3>
+        <p>Bivariate correlation: more bedrooms → higher value ($r > 0$)</p>
+        <p>Multiple regression: $\hat{\beta}_{\text{AveBedrms}} < 0$</p>
+        <p style="margin-top:0.4em"><strong>Not a contradiction.</strong> The correct interpretation:</p>
+        <blockquote>"Among block groups with the <em>same total average rooms</em>, those with <em>more bedrooms</em> (and thus fewer living spaces) have <em>lower</em> house values."</blockquote>
+        <p>AveRooms and AveBedrms are positively correlated. Multiple regression separates their effects — simple correlation cannot.</p>
+      </div>
+      <div class="card card-blue" style="margin-top:0.5em">
+        <h3>Model Improvement</h3>
+        <p>Adding 5 more predictors: $R^2$ increases from $0.47 \to 0.54$. The model now explains <strong>54% of variance</strong> in California house values.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 19 — MULTICOLLINEARITY & VIF
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Multicollinearity &amp; Variance Inflation Factor</h2>
+  <div class="cols-6040">
+    <div>
+      <h3>When Predictors Correlate with Each Other</h3>
+      <p>When predictors are highly correlated, $\mathbf{X}^T\mathbf{X}$ approaches singularity:</p>
+      <ul>
+        <li>OLS $\hat{\beta}$ remains <span class="teal-text">unbiased</span></li>
+        <li>But <span class="red-text">standard errors inflate</span> — the data can't cleanly separate individual contributions</li>
+        <li>Wide CIs, large p-values, <strong>unstable coefficients</strong> (sensitive to which obs. are included)</li>
+      </ul>
+      <h3 style="margin-top:0.5em">Variance Inflation Factor (VIF)</h3>
+      <div class="mathbox">
+        $$VIF_j = \frac{1}{1 - R_j^2}$$
+      </div>
+      <p>$R_j^2$ = $R^2$ from regressing predictor $X_j$ on all other predictors.</p>
+      <p>A VIF of $k$ means $SE(\hat{\beta}_j)$ is $\sqrt{k}$ times larger than it would be with uncorrelated predictors.</p>
+      <table style="margin-top:0.5em">
+        <tr><th>VIF</th><th>Interpretation</th></tr>
+        <tr><td>1.0 – 4.9</td><td>Low — no concern</td></tr>
+        <tr><td>5.0 – 9.9</td><td>Moderate — monitor</td></tr>
+        <tr><td>≥ 10</td><td><span class="red-text">High — SE inflation is material</span></td></tr>
+      </table>
+    </div>
+    <div>
+      <img src="slide_images/08_vif.png" class="slide-img" alt="VIF per predictor and predictor correlations">
+      <p class="muted center">AveRooms (VIF 7.4) and AveBedrms (VIF 4.6) are the most collinear — driven by their direct correlation. All others are near 1.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION DIVIDER — PART V
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <p class="part-num">Part V</p>
+  <h1 style="color:white; font-size:1.8em;">Statistical<br>Inference</h1>
+  <p style="color:#7fb3d3; font-size:0.7em; margin-top:0.6em;">T-statistics · P-values · Confidence intervals · $R^2$ &amp; F-statistic</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 20 — T-STATISTIC
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>The T-Statistic</h2>
+  <div class="cols">
+    <div>
+      <h3>Hypothesis Test for Each Coefficient</h3>
+      <div class="mathbox mathbox-sm">
+        $$H_0: \beta_j = 0 \quad \text{(predictor has no linear effect, given others)}$$
+        $$H_A: \beta_j \neq 0$$
+      </div>
+      <h3 style="margin-top:0.5em">The Test Statistic</h3>
+      <div class="mathbox">
+        $$t_j = \frac{\hat{\beta}_j}{SE(\hat{\beta}_j)}$$
+      </div>
+      <p>Under $H_0$: $t_j \sim t_{n-p-1}$. For large $n$ (like our $n = 20{,}640$), this is virtually $\mathcal{N}(0,1)$.</p>
+      <h3 style="margin-top:0.5em">Intuition</h3>
+      <p>$t_j$ counts <strong>how many standard errors $\hat{\beta}_j$ is away from zero</strong>.</p>
+      <ul>
+        <li>$|t_j| &gt; 1.96$ → reject $H_0$ at $\alpha = 0.05$ (two-tailed)</li>
+        <li>$|t_j| &gt; 2.576$ → reject at $\alpha = 0.01$</li>
+        <li>Large $|t|$ = data are inconsistent with $\beta_j = 0$</li>
+      </ul>
+    </div>
+    <div>
+      <img src="slide_images/07_tstat_ci.png" class="slide-img" alt="T-statistics and 95% confidence intervals">
+      <p class="muted center">Left: t-statistics for each predictor (beyond ±1.96 → significant). Right: 95% CIs for standardized $\beta^*$ — those not crossing zero are significant.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 21 — P-VALUES
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>P-Values — Definition and Limits</h2>
+  <div class="cols">
+    <div>
+      <h3>Definition</h3>
+      <div class="mathbox">
+        $$p_j = P\!\left(\left|T_{n-p-1}\right| > \left|t_j\right| \;\middle|\; H_0 \text{ is true}\right)$$
+      </div>
+      <p>The probability of observing a test statistic at least as extreme as $t_j$, <strong>assuming $\beta_j = 0$</strong>.</p>
+      <div class="card card-teal" style="margin-top:0.5em">
+        <h3>What a Small p-Value Means</h3>
+        <p>The data are <strong>unlikely</strong> under the null hypothesis. We reject $H_0$. The predictor has a detectable linear association with $Y$.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card card-red">
+        <h3>What the P-Value Does NOT Tell You</h3>
+        <ul>
+          <li>The probability that $H_0$ is true</li>
+          <li>The probability that the effect is real</li>
+          <li>That the effect is <em>practically important</em></li>
+          <li>The size or direction of the effect</li>
+        </ul>
+      </div>
+      <div class="card card-warn" style="margin-top:0.5em">
+        <h3>The Large-$n$ Warning</h3>
+        <p>With $n = 20{,}640$, <strong>almost every coefficient will have $p \approx 0$</strong>. This is because with enough data, even trivially small effects are detected with high precision.</p>
+        <blockquote>Always evaluate the <strong>magnitude</strong> of $\hat{\beta}_j$ — not just whether $p &lt; 0.05$. Statistical significance ≠ practical significance.</blockquote>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 22 — CONFIDENCE INTERVALS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Confidence Intervals</h2>
+  <div class="cols-6040">
+    <div>
+      <h3>The 95% Confidence Interval for $\beta_j$</h3>
+      <div class="mathbox">
+        $$\hat{\beta}_j \pm t_{\alpha/2,\; n-p-1} \cdot SE(\hat{\beta}_j)$$
+      </div>
+      <p>For large $n$: $t_{0.025} \approx 1.96$, so approximately $\hat{\beta}_j \pm 1.96 \cdot SE(\hat{\beta}_j)$.</p>
+      <div class="card card-blue" style="margin-top:0.5em">
+        <h3>Correct Frequentist Interpretation</h3>
+        <p>If we repeated this study many times and constructed a 95% CI each time, <strong>95% of those intervals</strong> would contain the true $\beta_j$.</p>
+        <p class="small">We cannot say "there is a 95% probability that $\beta_j$ is in this specific interval" — $\beta_j$ is fixed, not random.</p>
+      </div>
+      <h3 style="margin-top:0.5em">Practical Uses</h3>
+      <ul>
+        <li><strong>Width</strong> reflects estimation precision (narrow = precise)</li>
+        <li>CI <strong>excludes zero</strong> ↔ significant at $\alpha = 0.05$</li>
+        <li>Much more informative than a binary p-value decision</li>
+        <li>Gives the <em>range of plausible effect sizes</em></li>
+      </ul>
+    </div>
+    <div>
+      <img src="slide_images/10_ci_interpretation.png" class="slide-img" alt="Frequentist interpretation of 95% CIs">
+      <p class="muted center">Each horizontal line is a 95% CI from a simulated sample. 18/20 intervals contain the true $\beta$ (blue lines). 2/20 miss it (red). This is what "95% confidence" means — a property of the procedure, not of any single interval.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 23 — R², ADJUSTED R², F-STAT
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>$R^2$, Adjusted $R^2$, and the F-Statistic</h2>
+  <div class="cols-3">
+    <div class="card card-blue">
+      <h3>$R^2$ — Coefficient of Determination</h3>
+      <div class="mathbox mathbox-sm">$$R^2 = \frac{SSR}{SST} = 1 - \frac{SSE}{SST}$$</div>
+      <p>Fraction of total variance in $Y$ explained by the model. Range: $[0, 1]$.</p>
+      <p class="warn-text" style="margin-top:0.4em">Critical limitation:</p>
+      <p>Adding <em>any</em> predictor — even random noise — will increase $R^2$. It <strong>never decreases</strong> with more predictors.</p>
+    </div>
+    <div class="card card-teal">
+      <h3>Adjusted $R^2$ — Penalizes Complexity</h3>
+      <div class="mathbox mathbox-sm">$$\bar{R}^2 = 1 - \frac{SSE/(n-p-1)}{SST/(n-1)}$$</div>
+      <p>Can <strong>decrease</strong> when a new predictor's explanatory gain doesn't offset its df cost.</p>
+      <p style="margin-top:0.4em">Use $\bar{R}^2$ when <strong>comparing models with different numbers of predictors</strong>.</p>
+    </div>
+    <div class="card card-warn">
+      <h3>F-Statistic — Joint Test</h3>
+      <div class="mathbox mathbox-sm">$$F = \frac{SSR/p}{SSE/(n-p-1)} = \frac{MSR}{MSE} \sim F_{p,\; n-p-1}$$</div>
+      <p>Tests $H_0: \beta_1 = \cdots = \beta_p = 0$. Is the model as a whole significantly better than predicting with $\bar{y}$?</p>
+      <p style="margin-top:0.4em">Significant F = <em>at least one</em> predictor is useful. Does <strong>not</strong> tell you which ones.</p>
+    </div>
+  </div>
+  <blockquote style="margin-top:0.7em">
+    When $H_0$ is true (model explains nothing), $MSR \approx MSE$ and $F \approx 1$. When predictors explain variance, $MSR \gg MSE$ and $F \gg 1$.
+    For simple regression, $F = t^2$ — the F-test and the t-test are identical.
+  </blockquote>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECTION DIVIDER — PART VI
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <p class="part-num">Part VI</p>
+  <h1 style="color:white; font-size:1.8em;">Variance Decomposition<br>&amp; Diagnostics</h1>
+  <p style="color:#7fb3d3; font-size:0.7em; margin-top:0.6em;">SST = SSR + SSE · Residual plots · Violations &amp; fixes</p>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 24 — VARIANCE DECOMPOSITION
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Variance Decomposition — SST = SSR + SSE</h2>
+  <div class="cols-6040">
+    <div>
+      <p>The total variance in $Y$ decomposes exactly:</p>
+      <div class="mathbox">
+        $$\underbrace{\sum(y_i - \bar{y})^2}_{SST} = \underbrace{\sum(\hat{y}_i - \bar{y})^2}_{SSR} + \underbrace{\sum(y_i - \hat{y}_i)^2}_{SSE}$$
+      </div>
+      <table style="margin-top:0.5em">
+        <tr><th>Symbol</th><th>Name</th><th>What it Measures</th><th>df</th></tr>
+        <tr><td><strong>SST</strong></td><td>Total</td><td>Variance in $Y$ around $\bar{y}$</td><td>$n-1$</td></tr>
+        <tr><td><strong>SSR</strong></td><td>Regression</td><td>Variance the model explains</td><td>$p$</td></tr>
+        <tr><td><strong>SSE</strong></td><td>Error</td><td>Variance the model fails to explain</td><td>$n-p-1$</td></tr>
+      </table>
+      <h3 style="margin-top:0.5em">Mean Squares</h3>
+      <div class="mathbox mathbox-sm">
+        $$MSR = \frac{SSR}{p}, \qquad MSE = \frac{SSE}{n-p-1} = \hat{\sigma}^2, \qquad F = \frac{MSR}{MSE}$$
+      </div>
+      <p>$\sqrt{MSE}$ = Residual Standard Error — typical prediction error <em>in units of $Y$</em>.</p>
+    </div>
+    <div>
+      <img src="slide_images/06_variance_decomp.png" class="slide-img" alt="Variance decomposition pie chart and actual vs predicted">
+      <p class="muted center">Left: the model (SSR) explains 54% of variance. Right: actual vs. fitted — the flat band at $y = 5.0$ is the $500k censoring ceiling.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 25 — DIAGNOSTIC PLOTS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Post-Fit Residual Diagnostics</h2>
+  <div class="cols-4060">
+    <div>
+      <table style="font-size:0.6em">
+        <tr>
+          <th>Plot</th>
+          <th>Assumption Tested</th>
+          <th>Ideal Pattern</th>
+        </tr>
+        <tr>
+          <td><strong>Residuals vs Fitted</strong></td>
+          <td>Linearity + Homoscedasticity</td>
+          <td>Horizontal random scatter around 0; no curve</td>
+        </tr>
+        <tr>
+          <td><strong>Q-Q Plot</strong></td>
+          <td>Normality of residuals</td>
+          <td>Points fall on the diagonal reference line</td>
+        </tr>
+        <tr>
+          <td><strong>Scale-Location</strong></td>
+          <td>Homoscedasticity</td>
+          <td>Flat horizontal band; constant spread</td>
+        </tr>
+        <tr>
+          <td><strong>Cook's Distance</strong></td>
+          <td>Influential observations</td>
+          <td>Most points near 0; no dramatic spikes</td>
+        </tr>
+      </table>
+      <div class="card card-blue" style="margin-top:0.5em">
+        <h3>Cook's Distance</h3>
+        <div class="mathbox mathbox-sm" style="font-size:0.65em">
+          $$D_i = \frac{(\hat{\boldsymbol{\beta}} - \hat{\boldsymbol{\beta}}_{(-i)})^T \mathbf{X}^T\mathbf{X}\, (\hat{\boldsymbol{\beta}} - \hat{\boldsymbol{\beta}}_{(-i)})}{(p+1)\cdot MSE}$$
+        </div>
+        <p>How much does $\hat{\boldsymbol{\beta}}$ shift when obs $i$ is removed? Threshold: $D_i > 4/n$.</p>
+        <p>High Cook's $D$ = high <strong>leverage</strong> AND high <strong>residual</strong> — a dangerous combination.</p>
+      </div>
+    </div>
+    <div>
+      <img src="slide_images/09_diagnostics.png" class="slide-img" alt="Four-panel residual diagnostic plots">
+      <p class="muted center">Diagnostics from the full multiple regression on California Housing. Each plot reveals a different aspect of model fit.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 26 — INTERPRETING OUR DIAGNOSTICS
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Interpreting Our Diagnostics — California Housing</h2>
+  <div class="cols">
+    <div>
+      <h3>What the Plots Reveal</h3>
+      <table>
+        <tr><th>Plot</th><th>Finding</th><th>Implication</th></tr>
+        <tr>
+          <td>Residuals vs Fitted</td>
+          <td>Funnel shape + flat band at top</td>
+          <td><span class="warn-text">Mild heteroscedasticity</span>; censoring ceiling at $500k</td>
+        </tr>
+        <tr>
+          <td>Q-Q Plot</td>
+          <td>Departures at both tails</td>
+          <td><span class="warn-text">Non-normal residuals</span> — expected due to censoring; CLT mitigates for large $n$</td>
+        </tr>
+        <tr>
+          <td>Scale-Location</td>
+          <td>Upward LOWESS slope</td>
+          <td>Confirms <span class="warn-text">heteroscedasticity</span> — variance increases with fitted values</td>
+        </tr>
+        <tr>
+          <td>Cook's Distance</td>
+          <td>Small fraction above $4/n$</td>
+          <td>No catastrophically influential observations — normal for real data</td>
+        </tr>
+      </table>
+    </div>
+    <div>
+      <h3>What to Do About It</h3>
+      <table style="margin-top:0.3em">
+        <tr><th>Violation</th><th>Recommended Action</th></tr>
+        <tr><td><strong>Heteroscedasticity</strong></td><td>Use HC3 robust standard errors</td></tr>
+        <tr><td><strong>Non-normal residuals</strong></td><td>Log-transform MedHouseVal; or Tobit model (handles censoring directly)</td></tr>
+        <tr><td><strong>Influential observations</strong></td><td>Investigate individually; consider robust regression (Huber M-estimator)</td></tr>
+      </table>
+      <div class="card card-blue" style="margin-top:0.5em">
+        <h3>Root Cause</h3>
+        <p>Both the heteroscedasticity and non-normality are largely caused by the <strong>$500k censoring ceiling</strong>. A Tobit model — which explicitly models censored outcomes — would be the principled fix for this dataset.</p>
+      </div>
+      <blockquote style="margin-top:0.4em">LINEARITY is approximately met (LOWESS near horizontal). The most actionable issue is heteroscedasticity, easily addressed with HC3 robust SEs.</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 27 — COMMON VIOLATIONS & FIXES
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Common Violations &amp; Fixes</h2>
+  <table style="font-size:0.63em; margin-top:0.4em">
+    <tr>
+      <th style="width:22%">Problem</th>
+      <th style="width:22%">Detection</th>
+      <th style="width:56%">Fix</th>
+    </tr>
+    <tr>
+      <td><strong>Heteroscedasticity</strong></td>
+      <td>Scale-Location plot; Breusch-Pagan test</td>
+      <td>HC3 robust SEs; log-transform $Y$; Weighted Least Squares (WLS)</td>
+    </tr>
+    <tr>
+      <td><strong>Non-normal residuals</strong></td>
+      <td>Q-Q plot; Shapiro-Wilk</td>
+      <td>Log-transform $Y$; GLM (Poisson for counts, Gamma for right-skewed); Tobit for censored outcomes</td>
+    </tr>
+    <tr>
+      <td><strong>Nonlinearity</strong></td>
+      <td>Residuals vs Fitted (curve); LOWESS in scatter plots</td>
+      <td>Polynomial terms ($X^2$, $X^3$); log-transform $X$; interaction terms; GAM</td>
+    </tr>
+    <tr>
+      <td><strong>Multicollinearity</strong></td>
+      <td>VIF &gt; 5–10; unstable coefficients</td>
+      <td>Drop redundant predictors; PCA on correlated set; Ridge regression</td>
+    </tr>
+    <tr>
+      <td><strong>Influential observations</strong></td>
+      <td>Cook's $D_i > 4/n$; leverage vs. residual plot</td>
+      <td>Investigate individually; robust regression (Huber M-estimator); Theil-Sen estimator</td>
+    </tr>
+    <tr>
+      <td><strong>Autocorrelation</strong></td>
+      <td>Durbin-Watson; residuals vs. time</td>
+      <td>ARIMA; clustered SEs; GLS with AR(1) error structure</td>
+    </tr>
+    <tr>
+      <td><strong>Censored outcome</strong></td>
+      <td>Flat band of residuals at ceiling/floor</td>
+      <td>Tobit model; quantile regression below ceiling</td>
+    </tr>
+    <tr>
+      <td><strong>Omitted variable bias</strong></td>
+      <td>Theory; correlated residuals with omitted variable</td>
+      <td>Include the variable; instrumental variable (IV) regression; difference-in-differences</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 28 — WORKFLOW CHECKLIST
+════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>The Complete OLS Workflow</h2>
+  <div class="cols-3">
+    <div>
+      <h3>Before Fitting</h3>
+      <ul class="checklist">
+        <li>Scatter plots $Y$ vs each $X_j$ with LOWESS — check linearity and outliers</li>
+        <li>Correlation matrix — identify multicollinearity candidates</li>
+        <li>Decide: raw units (interpretable) or z-score (comparable $\beta^*$)?</li>
+        <li>Check independence by study design</li>
+        <li>Examine censoring, truncation, or structural breaks</li>
+      </ul>
+      <h3 style="margin-top:0.6em">Fitting</h3>
+      <ul class="checklist">
+        <li>Fit OLS model</li>
+        <li>Check VIF: $>5$ = moderate, $>10$ = high concern</li>
+        <li>Read model summary top-to-bottom</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Interpreting the Output</h3>
+      <table style="font-size:0.57em">
+        <tr><th>Output</th><th>Ask</th></tr>
+        <tr><td>F-stat &amp; p-value</td><td>Is the model globally significant?</td></tr>
+        <tr><td>$R^2$ / Adj. $R^2$</td><td>How much variance explained? Worth the df cost?</td></tr>
+        <tr><td>Coefficients</td><td>Direction and magnitude — practically meaningful?</td></tr>
+        <tr><td>Standard errors</td><td>Any suspiciously large SEs? (multicollinearity signal)</td></tr>
+        <tr><td>T-statistics</td><td>How many SEs from zero?</td></tr>
+        <tr><td>P-values</td><td>With large $n$: focus on effect sizes, not just significance</td></tr>
+        <tr><td>Confidence intervals</td><td>Plausible range of true effects</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Post-Fit Diagnostics</h3>
+      <table style="font-size:0.57em">
+        <tr><th>Plot</th><th>Look For</th></tr>
+        <tr><td>Residuals vs Fitted</td><td>Flat scatter; no curve or funnel</td></tr>
+        <tr><td>Q-Q Plot</td><td>Points on diagonal</td></tr>
+        <tr><td>Scale-Location</td><td>Horizontal LOWESS band</td></tr>
+        <tr><td>Cook's Distance</td><td>Most near 0</td></tr>
+      </table>
+      <h3 style="margin-top:0.5em">If Violations Found</h3>
+      <ul class="checklist" style="font-size:0.63em">
+        <li>Heteroscedasticity → HC3 robust SEs</li>
+        <li>Non-normal $\hat{\epsilon}$ → log-transform $Y$</li>
+        <li>Nonlinearity → transform $X$, add polynomial</li>
+        <li>Multicollinearity → drop/combine, Ridge</li>
+        <li>Influential pts → investigate, robust regression</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 29 — CLOSING
+════════════════════════════════════════════════════════════ -->
+<section data-background-color="#1a3a5c">
+  <div style="padding-top:0.5em; text-align:center">
+    <h1 style="color:white; font-size:1.7em; margin-bottom:0.4em;">Key Takeaways</h1>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1em; text-align:left; margin-top:0.5em">
+      <div style="background:rgba(255,255,255,0.1); border-radius:8px; padding:0.6em 0.9em">
+        <h3 style="color:#7fb3d3;">OLS is principled</h3>
+        <p style="color:white; font-size:0.65em">Minimizing SSE gives the BLUE estimator under Gauss-Markov. The closed form $\hat{\boldsymbol{\beta}} = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{Y}$ is exact, not approximate.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.1); border-radius:8px; padding:0.6em 0.9em">
+        <h3 style="color:#7fb3d3;">Partial effects matter</h3>
+        <p style="color:white; font-size:0.65em">Multiple regression coefficients are <em>ceteris paribus</em> — holding all else constant. Sign reversals and suppression effects are real, not errors.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.1); border-radius:8px; padding:0.6em 0.9em">
+        <h3 style="color:#7fb3d3;">Effect size over p-values</h3>
+        <p style="color:white; font-size:0.65em">With large $n$, everything is significant. Always pair p-values with coefficient magnitudes and confidence intervals.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.1); border-radius:8px; padding:0.6em 0.9em">
+        <h3 style="color:#7fb3d3;">Diagnose before trusting</h3>
+        <p style="color:white; font-size:0.65em">Violations of LINE don't always bias estimates, but they can invalidate inference. Always run the four diagnostic plots before reporting results.</p>
+      </div>
+    </div>
+    <p style="color:#aac8e4; font-size:0.55em; margin-top:0.9em;">Dataset: California Housing (sklearn) · 20,640 observations · 1990 US Census</p>
+  </div>
+</section>
+
+</div><!-- .slides -->
+</div><!-- .reveal -->
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/plugin/math/math.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/plugin/notes/notes.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    transition: 'slide',
+    transitionSpeed: 'fast',
+    width: 1280,
+    height: 720,
+    margin: 0.04,
+    minScale: 0.3,
+    maxScale: 2.0,
+    plugins: [RevealMath.MathJax3, RevealNotes],
+    mathjax3: {
+      mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js',
+      tex: {
+        inlineMath: [['$', '$']],
+        displayMath: [['$$', '$$']],
+        tags: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script','noscript','style','textarea','pre']
+      }
+    }
+  });
+</script>
+</body>
+</html>
